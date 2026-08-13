@@ -147,24 +147,40 @@ async function startServer() {
     }
   });
 
-  // Vite middleware setup
-  if (process.env.NODE_ENV !== 'production') {
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: 'spa',
-    });
-    app.use(vite.middlewares);
-  } else {
-    const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
-    });
-  }
+// Vite middleware setup
+if (process.env.NODE_ENV === 'production') {
+  const distPath = path.join(process.cwd(), 'dist');
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`[RAG In Goa] Full-Stack Server running on http://0.0.0.0:${PORT}`);
+  app.use(
+    express.static(distPath, {
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('.css')) {
+          res.setHeader('Content-Type', 'text/css; charset=utf-8');
+        } else if (filePath.endsWith('.js')) {
+          res.setHeader(
+            'Content-Type',
+            'application/javascript; charset=utf-8'
+          );
+        }
+      },
+    })
+  );
+
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(distPath, 'index.html'));
   });
+} else {
+  const vite = await createViteServer({
+    server: {
+      middlewareMode: true,
+    },
+    appType: 'spa',
+  });
+
+  app.use(vite.middlewares);
+}
+
+// Close startServer()
 }
 
 startServer();
