@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: #02261c;
+    color: #f8f5ec;
+  }
+
+  h1, h2, h3, .font-serif-editorial {
+    font-family: 'Playfair Display', Georgia, serif;
+  }
+
+  code, pre, .font-mono {
+    font-family: 'JetBrains Mono', monospace;
+  }
+}
+
+/* Custom Goa Poster Styling Helpers */
+.bg-goa-green-dark {
+  background-color: #022218;
+}
+
+.bg-goa-green {
+  background-color: #053325;
+}
+
+.bg-goa-yellow {
+  background-color: #ffd000;
+}
+
+.bg-goa-pink {
+  background-color: #ff007a;
+}
+
+.bg-goa-cream {
+  background-color: #f8f5ec;
+}
+
+.text-goa-yellow {
+  color: #ffd000;
+}
+
+.text-goa-pink {
+  color: #ff007a;
+}
+
+.text-goa-cream {
+  color: #f8f5ec;
+}
+
+.text-goa-green-dark {
+  color: #022218;
+}
+
+.border-goa-yellow {
+  border-color: #ffd000;
+}
+
+.border-goa-pink {
+  border-color: #ff007a;
+}
+
+.border-goa-green-light {
+  border-color: #0d543e;
+}
+
+/* Poster Frame Border */
+.poster-frame {
+  border: 2px solid #ffd000;
+  box-shadow: 0 0 0 4px #022218, 0 0 0 6px #ff007a;
+}
+
+.badge-stamp {
+  background-color: #ffd000;
+  color: #022218;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border: 2px solid #022218;
+  box-shadow: 2px 2px 0px #ff007a;
+}
+
+.poster-card {
+  background-color: #042e22;
+  border: 2px solid #0d5c45;
+  box-shadow: 4px 4px 0px #021a12;
+}
+
+.poster-card-yellow {
+  background-color: #ffd000;
+  color: #022218;
+  border: 2px solid #022218;
+  box-shadow: 4px 4px 0px #ff007a;
+}
+
+.poster-card-pink {
+  background-color: #ff007a;
+  color: #ffffff;
+  border: 2px solid #022218;
+  box-shadow: 4px 4px 0px #ffd000;
+}

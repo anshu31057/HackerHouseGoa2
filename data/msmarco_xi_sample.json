@@ -1,0 +1,72 @@
+[
+  {
+    "passage_id": "msmarco_xi_001",
+    "title": "Hacker House Goa 2026 Overview",
+    "text": "Hacker House Goa 2026 is India's premier AI hackathon hosted in Miramar, Goa. Task 2 focuses on building a Voice-Enabled Retrieval-Augmented Generation (RAG) pipeline with ultra-low retrieval latency under 200 milliseconds. Participants integrate MSMARCO-XI dataset passages, Sarvam STT for Indic speech recognition, and Google Gemini API for answer generation.",
+    "source_doc": "hackerhouse_goa_doc_1",
+    "language": "en"
+  },
+  {
+    "passage_id": "msmarco_xi_002",
+    "title": "Voice RAG Architecture & Latency Targets",
+    "text": "A voice-enabled RAG pipeline converts user audio to text via Speech-to-Text (STT), processes the query, retrieves context from a hybrid vector and keyword index, and generates answers using an LLM. High-performance voice RAG aims for sub-200ms retrieval and overall response latency by utilizing pre-computed embeddings and in-memory indices.",
+    "source_doc": "voice_rag_arch_doc_2",
+    "language": "en"
+  },
+  {
+    "passage_id": "msmarco_xi_003",
+    "title": "Sarvam AI Speech-to-Text Integration",
+    "text": "Sarvam AI provides state-of-the-art speech recognition tailored for Indian languages including Hindi, Tamil, Telugu, Marathi, and Indian English. It converts audio blobs into transcribed text with high accuracy, low word error rate (WER), and minimal API overhead.",
+    "source_doc": "sarvam_stt_doc_3",
+    "language": "en"
+  },
+  {
+    "passage_id": "msmarco_xi_004",
+    "title": "Hybrid Retrieval RRF Score Fusion",
+    "text": "Hybrid retrieval combines Dense Vector Search (FAISS / Cosine Similarity) with Sparse Keyword Search (BM25). Dense search captures semantic meaning and synonyms, while BM25 catches exact keyword matches. Reciprocal Rank Fusion (RRF) merges top candidates from both strategies into a unified rank score.",
+    "source_doc": "retrieval_fusion_doc_4",
+    "language": "en"
+  },
+  {
+    "passage_id": "msmarco_xi_005",
+    "title": "MSMARCO-XI Multilingual Dataset",
+    "text": "MSMARCO-XI is an extended version of the MS MARCO passage ranking dataset enriched with multilingual translations and cross-lingual queries across Indic and global languages. It contains passage text, query pairs, relevant answers, and document metadata.",
+    "source_doc": "msmarco_dataset_doc_5",
+    "language": "en"
+  },
+  {
+    "passage_id": "msmarco_xi_006",
+    "title": "Chunking Strategies in RAG",
+    "text": "Chunking transforms raw documents into optimal text segments for embedding. Fixed-size chunking splits text by strict token counts. Sentence-aware chunking breaks at natural punctuation. Semantic chunking groups sentences by embedding similarity. Metadata-aware chunking preserves document headers and source IDs.",
+    "source_doc": "chunking_strategies_doc_6",
+    "language": "en"
+  },
+  {
+    "passage_id": "msmarco_xi_007",
+    "title": "Grounding and Safety Guardrails",
+    "text": "RAG guardrails enforce answer quality and safety. Off-topic detection filters queries outside the dataset context. Low-confidence thresholds block answers when retrieval scores fall below confidence cutoffs. Grounding checks cross-reference generated tokens against retrieved passages to prevent hallucinations.",
+    "source_doc": "guardrails_doc_7",
+    "language": "en"
+  },
+  {
+    "passage_id": "msmarco_xi_008",
+    "title": "Google Gemini 3.6 Flash Model",
+    "text": "Google Gemini 3.6 Flash is a lightweight, ultra-fast multi-modal foundation model. It supports structured JSON output, system instructions, thinking level controls, and high context throughput making it ideal for real-time RAG generation.",
+    "source_doc": "gemini_model_doc_8",
+    "language": "en"
+  },
+  {
+    "passage_id": "msmarco_xi_009",
+    "title": "Goa Tech Innovation Hub",
+    "text": "Goa is emerging as a top tech destination in Western India with startup incubators, hacker houses, and coastal coworking spaces attracting developers from across the globe for AI, Web3, and open-source hackathons.",
+    "source_doc": "goa_tech_doc_9",
+    "language": "en"
+  },
+  {
+    "passage_id": "msmarco_xi_010",
+    "title": "P50, P70, P100 Latency Benchmarking",
+    "text": "System performance benchmarking measures latency percentiles across at least 100 benchmark queries. P50 represents the median latency, P70 captures 70th percentile response time, and P100 measures peak maximum latency across pipeline execution stages.",
+    "source_doc": "benchmarking_doc_10",
+    "language": "en"
+  }
+]

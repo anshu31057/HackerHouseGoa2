@@ -1,0 +1,10 @@
+{
+  "name": "Hacker House Goa 2026 — Voice RAG",
+  "description": "Voice-Enabled RAG Application with MSMARCO-XI dataset, multi-strategy chunking, FAISS + BM25 hybrid search, Groq Llama 3.3 70B generation, Sarvam STT, and grounded guardrails.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,202 @@
+{
+  "timestamp": "2026-08-13T10:33:14.751Z",
+  "total_queries": 100,
+  "total_duration_ms": 2368.72,
+  "retrieval_benchmark": {
+    "total_queries": 100,
+    "failed_queries": [],
+    "groq_calls_made": 0,
+    "percentiles": {
+      "P50": 0.86,
+      "P70": 1.15,
+      "P100": 2.77,
+      "mean": 0.94,
+      "min": 0.08,
+      "max": 2.77
+    },
+    "stage_averages": {
+      "query_processing": 0,
+      "dense_retrieval": 0.42,
+      "bm25_retrieval": 0.32,
+      "hybrid_retrieval": 0.18,
+      "grounding": 0.01,
+      "total": 0.94
+    },
+    "sample_queries": [
+      {
+        "query": "What is Hacker House Goa 2026?",
+        "total_ms": 2.2,
+        "grounded": true,
+        "status": "PASSED"
+      },
+      {
+        "query": "Tell me about Voice-Enabled RAG pipeline.",
+        "total_ms": 1.62,
+        "grounded": true,
+        "status": "PASSED"
+      },
+      {
+        "query": "What is the retrieval latency target?",
+        "total_ms": 1.68,
+        "grounded": true,
+        "status": "PASSED"
+      },
+      {
+        "query": "How does Sarvam STT work for Indian languages?",
+        "total_ms": 1.17,
+        "grounded": true,
+        "status": "PASSED"
+      },
+      {
+        "query": "What is hybrid retrieval and RRF score fusion?",
+        "total_ms": 2.04,
+        "grounded": true,
+        "status": "PASSED"
+      },
+      {
+        "query": "Explain MSMARCO-XI dataset.",
+        "total_ms": 2.38,
+        "grounded": true,
+        "status": "PASSED"
+      },
+      {
+        "query": "What chunking strategies are supported?",
+        "total_ms": 0.61,
+        "grounded": true,
+        "status": "PASSED"
+      },
+      {
+        "query": "What guardrails are implemented in this app?",
+        "total_ms": 0.63,
+        "grounded": true,
+        "status": "PASSED"
+      },
+      {
+        "query": "Why use Google Gemini 3.6 Flash?",
+        "total_ms": 0.55,
+        "grounded": true,
+        "status": "PASSED"
+      },
+      {
+        "query": "What is Goa known for in tech?",
+        "total_ms": 1.21,
+        "grounded": true,
+        "status": "PASSED"
+      }
+    ]
+  },
+  "llm_generation_benchmark": {
+    "total_queries": 5,
+    "groq_calls_made": 5,
+    "percentiles": {
+      "P50": 427.96,
+      "P100": 569.38,
+      "mean": 453.23
+    },
+    "stage_averages": {
+      "llm_generation": 453.23
+    },
+    "sample_queries": [
+      {
+        "query": "What is Hacker House Goa 2026?",
+        "llm_ms": 424.62
+      },
+      {
+        "query": "Tell me about Voice-Enabled RAG pipeline.",
+        "llm_ms": 469.73
+      },
+      {
+        "query": "What is the retrieval latency target?",
+        "llm_ms": 427.96
+      },
+      {
+        "query": "How does Sarvam STT work for Indian languages?",
+        "llm_ms": 374.44
+      },
+      {
+        "query": "What is hybrid retrieval and RRF score fusion?",
+        "llm_ms": 569.38
+      }
+    ]
+  },
+  "percentiles": {
+    "P50": 0.86,
+    "P70": 1.15,
+    "P100": 2.77,
+    "mean": 0.94,
+    "min": 0.08,
+    "max": 2.77
+  },
+  "stage_averages": {
+    "stt": 0,
+    "query_processing": 0,
+    "dense_retrieval": 0.42,
+    "bm25_retrieval": 0.32,
+    "hybrid_retrieval": 0.18,
+    "llm_generation": 453.23,
+    "grounding": 0.01,
+    "total": 0.94
+  },
+  "sample_queries": [
+    {
+      "query": "What is Hacker House Goa 2026?",
+      "total_ms": 2.2,
+      "grounded": true,
+      "status": "PASSED"
+    },
+    {
+      "query": "Tell me about Voice-Enabled RAG pipeline.",
+      "total_ms": 1.62,
+      "grounded": true,
+      "status": "PASSED"
+    },
+    {
+      "query": "What is the retrieval latency target?",
+      "total_ms": 1.68,
+      "grounded": true,
+      "status": "PASSED"
+    },
+    {
+      "query": "How does Sarvam STT work for Indian languages?",
+      "total_ms": 1.17,
+      "grounded": true,
+      "status": "PASSED"
+    },
+    {
+      "query": "What is hybrid retrieval and RRF score fusion?",
+      "total_ms": 2.04,
+      "grounded": true,
+      "status": "PASSED"
+    },
+    {
+      "query": "Explain MSMARCO-XI dataset.",
+      "total_ms": 2.38,
+      "grounded": true,
+      "status": "PASSED"
+    },
+    {
+      "query": "What chunking strategies are supported?",
+      "total_ms": 0.61,
+      "grounded": true,
+      "status": "PASSED"
+    },
+    {
+      "query": "What guardrails are implemented in this app?",
+      "total_ms": 0.63,
+      "grounded": true,
+      "status": "PASSED"
+    },
+    {
+      "query": "Why use Google Gemini 3.6 Flash?",
+      "total_ms": 0.55,
+      "grounded": true,
+      "status": "PASSED"
+    },
+    {
+      "query": "What is Goa known for in tech?",
+      "total_ms": 1.21,
+      "grounded": true,
+      "status": "PASSED"
+    }
+  ]
+}
