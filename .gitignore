@@ -152,3 +152,4 @@ data/*_tmp.*
 # Misc
 # -------------------------
 .DS_Store
+data/hintrain.parquet
