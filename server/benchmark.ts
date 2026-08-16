@@ -2,128 +2,263 @@ import fs from 'fs';
 import path from 'path';
 import { RAGPipelineService } from './rag';
 
-export const TEST_QUERIES_100 = [
-  'What is Hacker House Goa 2026?',
-  'Tell me about Voice-Enabled RAG pipeline.',
-  'What is the retrieval latency target?',
-  'How does Sarvam STT work for Indian languages?',
-  'What is hybrid retrieval and RRF score fusion?',
-  'Explain MSMARCO-XI dataset.',
-  'What chunking strategies are supported?',
-  'What guardrails are implemented in this app?',
-  'Why use Google Gemini 3.6 Flash?',
-  'What is Goa known for in tech?',
-  'Explain P50 P70 and P100 latency benchmarks.',
-  'How does sentence-aware chunking work?',
-  'How does semantic chunking group sentences?',
-  'What metadata is preserved in metadata-aware chunking?',
-  'What happens when a query is off-topic?',
-  'How does grounding check prevent hallucinations?',
-  'How fast is FAISS dense vector search?',
-  'What is BM25 keyword search used for?',
-  'Where is Hacker House Goa hosted?',
-  'How does Sarvam handle Indic speech recognition?',
-  'What are the core technical tracks at Hacker House Goa?',
-  'How does FastEmbed generate vector embeddings?',
-  'What is the formula for Reciprocal Rank Fusion?',
-  'Why combine BM25 and vector search?',
-  'What is the chunk size limit for fixed chunking?',
-  'How is vector similarity computed in FAISS?',
-  'What is the role of Express backend in this app?',
-  'How does Sarvam AI saaras:v3 perform on speech recognition?',
-  'What language models are supported for voice query generation?',
-  'How are off-topic queries flagged by guardrails?',
-  'What is the grounding confidence threshold?',
-  'How many documents are in the MSMARCO-XI dataset?',
-  'How many total chunks are indexed across all strategies?',
-  'What is the advantage of sentence-aware chunking over fixed-size chunking?',
-  'How does metadata prefixing improve retrieval accuracy?',
-  'What are the top evaluation metrics for RAG systems?',
-  'How does latency scale with chunk count?',
-  'Why is sub-20ms retrieval important for voice search?',
-  'How does the browser capture microphone audio for STT?',
-  'What is the payload format sent to Sarvam STT API?',
-  'What header is required for Sarvam API authentication?',
-  'How are audio blobs converted to WAV format?',
-  'What is the sampling rate used for audio recordings?',
-  'How does RRF weight BM25 vs dense vector ranks?',
-  'What is the default value of k in RRF scoring?',
-  'How is grounding score calculated from token overlaps?',
-  'What happens if no chunks pass the retrieval threshold?',
-  'How does the system handle unsafe or malicious prompt injections?',
-  'What is the purpose of the dataset explorer tab?',
-  'How can users filter chunks by strategy in the UI?',
-  'What is the difference between P50 and P99 latency?',
-  'Why measure P70 latency in voice AI applications?',
-  'How does Vite integrate with the Express dev server?',
-  'What port does the Cloud Run container run on?',
-  'How does the app protect API keys from client exposure?',
-  'What is the role of Google GenAI SDK in server/rag.ts?',
-  'How does Gemini 3.6 Flash handle concise grounding prompts?',
-  'What is the role of React 18 in the user interface?',
-  'How are Tailwind CSS styles configured in this project?',
-  'What icons library is imported for UI controls?',
-  'How does the audio recorder visualizer render waveform bars?',
-  'What happens during a voice query end-to-end execution?',
-  'What is the difference between voice-query and text-query API endpoints?',
-  'How are latencies tracked across pipeline stages?',
-  'What is the latency breakdown of query processing?',
-  'What is the latency breakdown of dense vector retrieval?',
-  'What is the latency breakdown of BM25 keyword retrieval?',
-  'What is the latency breakdown of RRF score fusion?',
-  'What is the latency breakdown of LLM answer generation?',
-  'What is the latency breakdown of grounding verification?',
-  'How is dataset JSON loaded on server startup?',
-  'How are FAISS indexes cached in memory?',
-  'How does BM25 calculate inverted document frequency (IDF)?',
-  'What is term frequency normalization in BM25?',
-  'How does semantic chunking detect topic boundaries?',
-  'What metadata fields are included in MSMARCO-XI chunks?',
-  'How is document ID linked to chunk ID?',
-  'What is the default strategy when chunk_strategy is sentence?',
-  'How does the search input handle enter key submit?',
-  'What visual indicator shows active tab selection?',
-  'How does the app handle backend server offline states?',
-  'What health status fields are returned by /api/health?',
-  'How are benchmark results stored on disk?',
-  'Where is benchmark_results.json saved?',
-  'How does the UI display sample benchmark execution logs?',
-  'What color palette is used for the Goa-themed UI design?',
-  'How does dark green contrast with yellow accents in the UI?',
-  'What font family is used for editorial headings?',
-  'How does the UI render status badges for passed queries?',
-  'What is the total duration of a 100-query retrieval benchmark?',
-  'Why is retrieval-only benchmarking faster than full pipeline LLM benchmark?',
-  'How many queries are sampled in the LLM generation benchmark?',
-  'How does Groq P50 compare to retrieval P50?',
-  'Why separate LLM generation latency from retrieval latency?',
-  'What is the impact of network latency on voice RAG applications?',
-  'How does the system support offline fallback mode?',
-  'How does the app verify zero Groq calls during retrieval benchmark?',
-  'What is the main goal of Hacker House Goa 2026 build track?',
-  'How does this app showcase production-ready low-latency Voice RAG?',
-  'What are the key performance metrics tracked in low-latency voice RAG benchmarking?'
-];
+type BenchmarkProgress = {
+  mode: 'retrieval' | 'llm_generation';
+  current: number;
+  total: number;
+  query: string;
+  elapsed_ms: number;
+};
+
+type BenchmarkResult = {
+  timestamp: string;
+  total_queries: number;
+  total_duration_ms: number;
+
+  retrieval_benchmark: {
+    total_queries: number;
+    successful_queries: number;
+    failed_queries: {
+      query: string;
+      error: string;
+    }[];
+    groq_calls_made: number;
+    percentiles: {
+      P50: number;
+      P70: number;
+      P100: number;
+      mean: number;
+      min: number;
+      max: number;
+    };
+    stage_averages: {
+      query_processing: number;
+      dense_retrieval: number;
+      bm25_retrieval: number;
+      hybrid_retrieval: number;
+      grounding: number;
+      total: number;
+    };
+    sample_queries: {
+      query: string;
+      total_ms: number;
+      grounded: boolean;
+      status: string;
+    }[];
+  };
+
+  llm_generation_benchmark: {
+    total_queries: number;
+    successful_queries: number;
+    failed_queries: number;
+    groq_calls_made: number;
+    percentiles: {
+      P50: number;
+      P100: number;
+      mean: number;
+    };
+    stage_averages: {
+      llm_generation: number;
+    };
+    sample_queries: {
+      query: string;
+      llm_ms: number;
+    }[];
+  };
+
+  percentiles: {
+    P50: number;
+    P70: number;
+    P100: number;
+    mean: number;
+    min: number;
+    max: number;
+  };
+
+  stage_averages: {
+    stt: number;
+    query_processing: number;
+    dense_retrieval: number;
+    bm25_retrieval: number;
+    hybrid_retrieval: number;
+    llm_generation: number;
+    grounding: number;
+    total: number;
+  };
+
+  sample_queries: {
+    query: string;
+    total_ms: number;
+    grounded: boolean;
+    status: string;
+  }[];
+};
+
+/**
+ * Get real benchmark queries from the indexed MSMARCO-XI corpus.
+ *
+ * We intentionally use metadata.query instead of hard-coded questions.
+ * This keeps the benchmark tied to the actual indexed dataset.
+ */
+function buildBenchmarkQueries(
+  service: RAGPipelineService,
+  count: number
+): string[] {
+  const chunks = service.getChunks('sentence');
+
+  const queries: string[] = [];
+  const seen = new Set<string>();
+
+  for (const chunk of chunks) {
+    const query = String(
+      chunk?.metadata?.query ?? ''
+    ).trim();
+
+    if (!query) {
+      continue;
+    }
+
+    const normalized = query.toLowerCase();
+
+    if (seen.has(normalized)) {
+      continue;
+    }
+
+    seen.add(normalized);
+    queries.push(query);
+
+    if (queries.length >= count) {
+      break;
+    }
+  }
+
+  return queries;
+}
+
+/**
+ * Calculate percentile safely.
+ */
+function percentile(
+  values: number[],
+  p: number
+): number {
+  if (!values.length) {
+    return 0;
+  }
+
+  const sorted = [...values].sort(
+    (a, b) => a - b
+  );
+
+  const index = Math.min(
+    sorted.length - 1,
+    Math.max(
+      0,
+      Math.ceil((p / 100) * sorted.length) - 1
+    )
+  );
+
+  return Number(
+    sorted[index].toFixed(2)
+  );
+}
+
+/**
+ * Calculate arithmetic mean safely.
+ */
+function mean(values: number[]): number {
+  if (!values.length) {
+    return 0;
+  }
+
+  const total = values.reduce(
+    (sum, value) => sum + value,
+    0
+  );
+
+  return Number(
+    (total / values.length).toFixed(2)
+  );
+}
+
+/**
+ * Small delay used between retry attempts.
+ */
+function sleep(ms: number): Promise<void> {
+  return new Promise(resolve =>
+    setTimeout(resolve, ms)
+  );
+}
 
 export async function runServerBenchmark(
   numRetrievalQueries: number = 100,
   numLlmQueries: number = 5,
-  onProgress?: (progress: {
-    mode: 'retrieval' | 'llm_generation';
-    current: number;
-    total: number;
-    query: string;
-    elapsed_ms: number;
-  }) => void
-) {
-  const service = new RAGPipelineService();
-  const benchmarkStart = performance.now();
+  onProgress?: (
+    progress: BenchmarkProgress
+  ) => void
+): Promise<BenchmarkResult> {
 
-  // ==========================================
-  // MODE 1: RETRIEVAL BENCHMARK (100 Queries)
-  // No LLM calls, No STT calls
-  // ==========================================
+  const benchmarkStart =
+    performance.now();
+
+  console.log(
+    '[Benchmark] Starting benchmark...'
+  );
+
+  const service =
+    new RAGPipelineService();
+
+  /**
+   * ========================================
+   * BUILD REAL DATASET QUERIES
+   * ========================================
+   */
+
+  const requestedRetrievalCount =
+    Math.min(
+      Math.max(
+        1,
+        Number(numRetrievalQueries) || 100
+      ),
+      100
+    );
+
+  const benchmarkQueries =
+    buildBenchmarkQueries(
+      service,
+      requestedRetrievalCount
+    );
+
+  if (!benchmarkQueries.length) {
+    throw new Error(
+      'No benchmark queries found in the indexed corpus.'
+    );
+  }
+
+  const actualRetrievalCount =
+    benchmarkQueries.length;
+
+  console.log(
+    `[Benchmark] Using ${actualRetrievalCount} real MSMARCO-XI queries.`
+  );
+
+  /**
+   * ========================================
+   * MODE 1
+   * RETRIEVAL BENCHMARK
+   *
+   * FAISS + BM25 + RRF + Grounding
+   *
+   * NO GROQ
+   * NO STT
+   *
+   * Sequential execution prevents
+   * FAISS :8765 from being flooded.
+   * ========================================
+   */
+
   const retrievalTimes: number[] = [];
+
   const retrievalStageSums = {
     query_processing: 0,
     dense_retrieval: 0,
@@ -132,50 +267,175 @@ export async function runServerBenchmark(
     grounding: 0,
     total: 0,
   };
-  const retrievalSampleResults = [];
-  const failedRetrievalQueries: { query: string; error: string }[] = [];
 
-  const actualRetrievalCount = Math.min(numRetrievalQueries, TEST_QUERIES_100.length);
+  const retrievalSampleResults: {
+    query: string;
+    total_ms: number;
+    grounded: boolean;
+    status: string;
+  }[] = [];
 
-  for (let i = 0; i < actualRetrievalCount; i++) {
-    const q = TEST_QUERIES_100[i];
-    let res;
-    let attempts = 0;
+  const failedRetrievalQueries: {
+    query: string;
+    error: string;
+  }[] = [];
 
-    while (attempts < 2) {
+  for (
+    let i = 0;
+    i < actualRetrievalCount;
+    i++
+  ) {
+
+    const query =
+      benchmarkQueries[i];
+
+    let result: any = null;
+    let lastError =
+      'Unknown retrieval error';
+
+    /**
+     * Retry once if FAISS temporarily
+     * refuses the connection.
+     */
+    for (
+      let attempt = 1;
+      attempt <= 2;
+      attempt++
+    ) {
+
       try {
-        attempts++;
-        res = await service.executeRetrievalOnlyQuery(q, 'sentence');
+
+        result =
+          await service.executeRetrievalOnlyQuery(
+            query,
+            'sentence'
+          );
+
         break;
-      } catch (err: any) {
-        console.error(`[Benchmark] Retrieval query "${q}" failed (attempt ${attempts}):`, err);
-        if (attempts >= 2) {
-          failedRetrievalQueries.push({ query: q, error: String(err?.message || err) });
+
+      } catch (error: any) {
+
+        lastError =
+          error?.message ||
+          String(error);
+
+        console.error(
+          `[Benchmark] Retrieval query "${query}" failed (attempt ${attempt}):`,
+          error
+        );
+
+        if (attempt === 1) {
+          await sleep(150);
         }
       }
     }
 
-    if (!res) {
-      retrievalTimes.push(0);
+    /**
+     * If both attempts fail,
+     * record the failure.
+     *
+     * IMPORTANT:
+     * We DO NOT insert 0ms.
+     * That would corrupt P50/P100.
+     */
+    if (!result) {
+
+      failedRetrievalQueries.push({
+        query,
+        error: lastError,
+      });
+
+      if (onProgress) {
+        onProgress({
+          mode: 'retrieval',
+          current: i + 1,
+          total: actualRetrievalCount,
+          query,
+          elapsed_ms: Number(
+            (
+              performance.now() -
+              benchmarkStart
+            ).toFixed(2)
+          ),
+        });
+      }
+
       continue;
     }
 
-    const l = res.latencies;
+    const latency =
+      result.latencies || {};
 
-    retrievalTimes.push(l.total);
-    retrievalStageSums.query_processing += l.query_processing;
-    retrievalStageSums.dense_retrieval += l.dense_retrieval;
-    retrievalStageSums.bm25_retrieval += l.bm25_retrieval;
-    retrievalStageSums.hybrid_retrieval += l.hybrid_retrieval;
-    retrievalStageSums.grounding += l.grounding;
-    retrievalStageSums.total += l.total;
+    const total =
+      Number(latency.total) || 0;
 
-    if (i < 10) {
+    const queryProcessing =
+      Number(
+        latency.query_processing
+      ) || 0;
+
+    const denseRetrieval =
+      Number(
+        latency.dense_retrieval
+      ) || 0;
+
+    const bm25Retrieval =
+      Number(
+        latency.bm25_retrieval
+      ) || 0;
+
+    const hybridRetrieval =
+      Number(
+        latency.hybrid_retrieval
+      ) || 0;
+
+    const grounding =
+      Number(
+        latency.grounding
+      ) || 0;
+
+    retrievalTimes.push(total);
+
+    retrievalStageSums.query_processing +=
+      queryProcessing;
+
+    retrievalStageSums.dense_retrieval +=
+      denseRetrieval;
+
+    retrievalStageSums.bm25_retrieval +=
+      bm25Retrieval;
+
+    retrievalStageSums.hybrid_retrieval +=
+      hybridRetrieval;
+
+    retrievalStageSums.grounding +=
+      grounding;
+
+    retrievalStageSums.total +=
+      total;
+
+    /**
+     * Keep first 10 successful
+     * queries for the dashboard.
+     */
+    if (
+      retrievalSampleResults.length < 10
+    ) {
+
       retrievalSampleResults.push({
-        query: res.query,
-        total_ms: l.total,
-        grounded: res.grounded,
-        status: res.guardrail_status,
+        query:
+          result.query || query,
+
+        total_ms: total,
+
+        grounded:
+          Boolean(result.grounded),
+
+        status:
+          String(
+            result.guardrail_status ||
+            'UNKNOWN'
+          ),
       });
     }
 
@@ -184,131 +444,407 @@ export async function runServerBenchmark(
         mode: 'retrieval',
         current: i + 1,
         total: actualRetrievalCount,
-        query: q,
-        elapsed_ms: Number((performance.now() - benchmarkStart).toFixed(2)),
+        query,
+        elapsed_ms: Number(
+          (
+            performance.now() -
+            benchmarkStart
+          ).toFixed(2)
+        ),
       });
     }
   }
 
-  const sortedRetrieval = [...retrievalTimes].sort((a, b) => a - b);
-  const validRetrievalCount = sortedRetrieval.length || 1;
-  const p50 = Number(sortedRetrieval[Math.floor(validRetrievalCount * 0.5)].toFixed(2));
-  const p70 = Number(sortedRetrieval[Math.floor(validRetrievalCount * 0.7)].toFixed(2));
-  const p100 = Number(sortedRetrieval[sortedRetrieval.length - 1].toFixed(2));
-  const meanLat = Number((retrievalStageSums.total / validRetrievalCount).toFixed(2));
-  const minLat = Number(sortedRetrieval[0].toFixed(2));
-  const maxLat = Number(sortedRetrieval[sortedRetrieval.length - 1].toFixed(2));
+  /**
+   * ========================================
+   * RETRIEVAL STATISTICS
+   * ========================================
+   */
+
+  const sortedRetrieval =
+    [...retrievalTimes].sort(
+      (a, b) => a - b
+    );
+
+  const successfulRetrievalCount =
+    retrievalTimes.length;
+
+  const retrievalDivisor =
+    successfulRetrievalCount || 1;
+
+  const p50 =
+    percentile(
+      sortedRetrieval,
+      50
+    );
+
+  const p70 =
+    percentile(
+      sortedRetrieval,
+      70
+    );
+
+  const p100 =
+    sortedRetrieval.length
+      ? Number(
+        sortedRetrieval[
+          sortedRetrieval.length - 1
+        ].toFixed(2)
+      )
+      : 0;
+
+  const minLatency =
+    sortedRetrieval.length
+      ? Number(
+        sortedRetrieval[0].toFixed(2)
+      )
+      : 0;
+
+  const meanLatency =
+    mean(retrievalTimes);
 
   const retrievalBenchmark = {
-    total_queries: actualRetrievalCount,
-    failed_queries: failedRetrievalQueries,
+    total_queries:
+      actualRetrievalCount,
+
+    successful_queries:
+      successfulRetrievalCount,
+
+    failed_queries:
+      failedRetrievalQueries,
+
+    /**
+     * Retrieval benchmark must
+     * never call Groq.
+     */
     groq_calls_made: 0,
+
     percentiles: {
       P50: p50,
       P70: p70,
       P100: p100,
-      mean: meanLat,
-      min: minLat,
-      max: maxLat,
+      mean: meanLatency,
+      min: minLatency,
+      max: p100,
     },
+
     stage_averages: {
-      query_processing: Number((retrievalStageSums.query_processing / validRetrievalCount).toFixed(2)),
-      dense_retrieval: Number((retrievalStageSums.dense_retrieval / validRetrievalCount).toFixed(2)),
-      bm25_retrieval: Number((retrievalStageSums.bm25_retrieval / validRetrievalCount).toFixed(2)),
-      hybrid_retrieval: Number((retrievalStageSums.hybrid_retrieval / validRetrievalCount).toFixed(2)),
-      grounding: Number((retrievalStageSums.grounding / validRetrievalCount).toFixed(2)),
-      total: meanLat,
+      query_processing:
+        Number(
+          (
+            retrievalStageSums.query_processing /
+            retrievalDivisor
+          ).toFixed(2)
+        ),
+
+      dense_retrieval:
+        Number(
+          (
+            retrievalStageSums.dense_retrieval /
+            retrievalDivisor
+          ).toFixed(2)
+        ),
+
+      bm25_retrieval:
+        Number(
+          (
+            retrievalStageSums.bm25_retrieval /
+            retrievalDivisor
+          ).toFixed(2)
+        ),
+
+      hybrid_retrieval:
+        Number(
+          (
+            retrievalStageSums.hybrid_retrieval /
+            retrievalDivisor
+          ).toFixed(2)
+        ),
+
+      grounding:
+        Number(
+          (
+            retrievalStageSums.grounding /
+            retrievalDivisor
+          ).toFixed(2)
+        ),
+
+      total:
+        meanLatency,
     },
-    sample_queries: retrievalSampleResults,
+
+    sample_queries:
+      retrievalSampleResults,
   };
 
-  // ==========================================
-  // MODE 2: GENERATION BENCHMARK (5 Queries)
-  // Evaluates Groq Llama 3.3 70B Generation
-  // ==========================================
+  /**
+   * ========================================
+   * MODE 2
+   * LLM GENERATION BENCHMARK
+   *
+   * Groq Llama 3.3 70B
+   *
+   * Separate from retrieval benchmark.
+   * ========================================
+   */
+
   const llmTimes: number[] = [];
-  const llmSampleResults = [];
-  const actualLlmCount = Math.min(numLlmQueries, 5);
 
-  for (let j = 0; j < actualLlmCount; j++) {
-    const q = TEST_QUERIES_100[j];
-    const genRes = await service.executeLLMGenerationOnlyQuery(q, 'sentence');
-    llmTimes.push(genRes.llm_ms);
+  const llmSampleResults: {
+    query: string;
+    llm_ms: number;
+  }[] = [];
 
-    llmSampleResults.push({
-      query: genRes.query,
-      llm_ms: genRes.llm_ms,
-    });
+  const actualLlmCount =
+    Math.min(
+      Math.max(
+        1,
+        Number(numLlmQueries) || 5
+      ),
+      5,
+      benchmarkQueries.length
+    );
+
+  for (
+    let j = 0;
+    j < actualLlmCount;
+    j++
+  ) {
+
+    const query =
+      benchmarkQueries[j];
+
+    try {
+
+      const generationResult =
+        await service.executeLLMGenerationOnlyQuery(
+          query,
+          'sentence'
+        );
+
+      const llmMs =
+        Number(
+          generationResult.llm_ms
+        ) || 0;
+
+      llmTimes.push(llmMs);
+
+      llmSampleResults.push({
+        query:
+          generationResult.query ||
+          query,
+
+        llm_ms: llmMs,
+      });
+
+    } catch (error: any) {
+
+      console.error(
+        `[Benchmark] LLM generation query "${query}" failed:`,
+        error
+      );
+    }
 
     if (onProgress) {
       onProgress({
         mode: 'llm_generation',
         current: j + 1,
         total: actualLlmCount,
-        query: q,
-        elapsed_ms: Number((performance.now() - benchmarkStart).toFixed(2)),
+        query,
+        elapsed_ms: Number(
+          (
+            performance.now() -
+            benchmarkStart
+          ).toFixed(2)
+        ),
       });
     }
   }
 
-  const sortedLlm = [...llmTimes].sort((a, b) => a - b);
-  const llmP50 = Number(sortedLlm[Math.floor(actualLlmCount * 0.5)].toFixed(2));
-  const llmP100 = Number(sortedLlm[sortedLlm.length - 1].toFixed(2));
-  const llmMean = Number((llmTimes.reduce((a, b) => a + b, 0) / actualLlmCount).toFixed(2));
+  /**
+   * ========================================
+   * LLM STATISTICS
+   * ========================================
+   */
+
+  const sortedLlm =
+    [...llmTimes].sort(
+      (a, b) => a - b
+    );
+
+  const llmP50 =
+    percentile(
+      sortedLlm,
+      50
+    );
+
+  const llmP100 =
+    sortedLlm.length
+      ? Number(
+        sortedLlm[
+          sortedLlm.length - 1
+        ].toFixed(2)
+      )
+      : 0;
+
+  const llmMean =
+    mean(llmTimes);
 
   const generationBenchmark = {
-    total_queries: actualLlmCount,
-    groq_calls_made: actualLlmCount,
+    total_queries:
+      actualLlmCount,
+
+    successful_queries:
+      llmTimes.length,
+
+    failed_queries:
+      actualLlmCount -
+      llmTimes.length,
+
+    groq_calls_made:
+      llmTimes.length,
+
     percentiles: {
       P50: llmP50,
       P100: llmP100,
       mean: llmMean,
     },
+
     stage_averages: {
-      llm_generation: llmMean,
+      llm_generation:
+        llmMean,
     },
-    sample_queries: llmSampleResults,
+
+    sample_queries:
+      llmSampleResults,
   };
 
-  const totalDurationMs = Number((performance.now() - benchmarkStart).toFixed(2));
+  /**
+   * ========================================
+   * FINAL BENCHMARK RESULT
+   * ========================================
+   */
 
-  const benchmarkData = {
-    timestamp: new Date().toISOString(),
-    total_queries: actualRetrievalCount,
-    total_duration_ms: totalDurationMs,
-    retrieval_benchmark: retrievalBenchmark,
-    llm_generation_benchmark: generationBenchmark,
-    // Top level backwards compatibility
+  const totalDurationMs =
+    Number(
+      (
+        performance.now() -
+        benchmarkStart
+      ).toFixed(2)
+    );
+
+  const benchmarkData: BenchmarkResult = {
+
+    timestamp:
+      new Date().toISOString(),
+
+    total_queries:
+      actualRetrievalCount,
+
+    total_duration_ms:
+      totalDurationMs,
+
+    retrieval_benchmark:
+      retrievalBenchmark,
+
+    llm_generation_benchmark:
+      generationBenchmark,
+
+    /**
+     * Top-level fields kept for
+     * existing frontend compatibility.
+     */
     percentiles: {
       P50: p50,
       P70: p70,
       P100: p100,
-      mean: meanLat,
-      min: minLat,
-      max: maxLat,
+      mean: meanLatency,
+      min: minLatency,
+      max: p100,
     },
+
     stage_averages: {
       stt: 0,
-      query_processing: retrievalBenchmark.stage_averages.query_processing,
-      dense_retrieval: retrievalBenchmark.stage_averages.dense_retrieval,
-      bm25_retrieval: retrievalBenchmark.stage_averages.bm25_retrieval,
-      hybrid_retrieval: retrievalBenchmark.stage_averages.hybrid_retrieval,
-      llm_generation: llmMean,
-      grounding: retrievalBenchmark.stage_averages.grounding,
-      total: meanLat,
+
+      query_processing:
+        retrievalBenchmark
+          .stage_averages
+          .query_processing,
+
+      dense_retrieval:
+        retrievalBenchmark
+          .stage_averages
+          .dense_retrieval,
+
+      bm25_retrieval:
+        retrievalBenchmark
+          .stage_averages
+          .bm25_retrieval,
+
+      hybrid_retrieval:
+        retrievalBenchmark
+          .stage_averages
+          .hybrid_retrieval,
+
+      llm_generation:
+        llmMean,
+
+      grounding:
+        retrievalBenchmark
+          .stage_averages
+          .grounding,
+
+      total:
+        meanLatency,
     },
-    sample_queries: retrievalSampleResults,
+
+    sample_queries:
+      retrievalSampleResults,
   };
 
-  const rootDir = process.cwd();
-  const dataDir = path.join(rootDir, 'data');
+  /**
+   * ========================================
+   * SAVE RESULT
+   * ========================================
+   */
+
+  const rootDir =
+    process.cwd();
+
+  const dataDir =
+    path.join(
+      rootDir,
+      'data'
+    );
+
   if (!fs.existsSync(dataDir)) {
-    fs.mkdirSync(dataDir, { recursive: true });
+    fs.mkdirSync(
+      dataDir,
+      {
+        recursive: true,
+      }
+    );
   }
 
-  const outFile = path.join(dataDir, 'benchmark_results.json');
-  fs.writeFileSync(outFile, JSON.stringify(benchmarkData, null, 2), 'utf-8');
+  const outputFile =
+    path.join(
+      dataDir,
+      'benchmark_results.json'
+    );
+
+  fs.writeFileSync(
+    outputFile,
+    JSON.stringify(
+      benchmarkData,
+      null,
+      2
+    ),
+    'utf-8'
+  );
+
+  console.log(
+    `[Benchmark] Complete. Retrieval: ${successfulRetrievalCount}/${actualRetrievalCount} successful. LLM: ${llmTimes.length}/${actualLlmCount} successful.`
+  );
 
   return benchmarkData;
 }
-
