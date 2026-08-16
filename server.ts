@@ -68,22 +68,61 @@ async function startServer() {
   });
 
   // =========================
-  // CHUNKS
-  // =========================
+// CHUNKS — PAGINATED
+// =========================
 
-  app.get('/api/chunks', (req, res) => {
-    const strategy = (req.query.strategy as string) || 'all';
+app.get('/api/chunks', (req, res) => {
+  try {
+    const strategy =
+      (req.query.strategy as string) || 'all';
 
-    const chunks = ragService.getChunks(strategy);
+    const page = Math.max(
+      1,
+      Number(req.query.page) || 1
+    );
+
+    const limit = Math.min(
+      50,
+      Math.max(
+        1,
+        Number(req.query.limit) || 50
+      )
+    );
+
+    const allChunks =
+      ragService.getChunks(strategy);
+
+    const total = allChunks.length;
+
+    const start =
+      (page - 1) * limit;
+
+    const end =
+      start + limit;
+
+    const chunks =
+      allChunks.slice(start, end);
 
     res.json({
-      total: chunks.length,
-      documents: ragService.getDocumentsCount(),
+      total,
+      page,
+      limit,
+      total_pages: Math.ceil(
+        total / limit
+      ),
+      documents:
+        ragService.getDocumentsCount(),
       strategy,
       chunks,
     });
-  });
-
+  } catch (err: any) {
+    res.status(500).json({
+      error: 'Failed to load chunks',
+      details:
+        err?.message || String(err),
+    });
+  }
+});
   // =========================
   // TRANSCRIBE
   // =========================

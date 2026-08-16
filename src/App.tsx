@@ -146,28 +146,52 @@ function MainApp() {
 
   // Fetch Chunks
   const fetchChunks = async () => {
-    setIsLoadingDataset(true);
-    try {
-      const res = await fetch('/api/chunks');
-      if (res.ok) {
-        const data = await res.json();
-        setChunks(data.chunks || []);
-      }
-    } catch (err) {
-      console.warn('Failed to fetch chunks:', err);
-    } finally {
-      setIsLoadingDataset(false);
+  setIsLoadingDataset(true);
+
+  try {
+    const res = await fetch(
+      '/api/chunks?page=1&limit=50'
+    );
+
+    if (!res.ok) {
+      throw new Error(
+        `HTTP ${res.status}`
+      );
     }
-  };
 
-  useEffect(() => {
-    fetchHealth();
-    fetchMetrics();
+    const data = await res.json();
+
+    setChunks(data.chunks || []);
+  } catch (err) {
+    console.warn(
+      'Failed to fetch chunks:',
+      err
+    );
+  } finally {
+    setIsLoadingDataset(false);
+  }
+};
+
+ useEffect(() => {
+  fetchHealth();
+  fetchMetrics();
+
+  const interval = setInterval(
+    fetchHealth,
+    10000
+  );
+
+  return () =>
+    clearInterval(interval);
+}, []);
+useEffect(() => {
+  if (
+    activeTab === 'dataset' &&
+    chunks.length === 0
+  ) {
     fetchChunks();
-    const interval = setInterval(fetchHealth, 10000);
-    return () => clearInterval(interval);
-  }, []);
-
+  }
+}, [activeTab]);
   // Handle Query Submission
   const handleQuerySubmit = async (queryText: string, audioFile?: File) => {
     setIsLoadingQuery(true);
@@ -398,7 +422,7 @@ function MainApp() {
                       </span>
                     </div>
                     <div className="p-3 bg-[#022218] rounded-lg border-2 border-[#0d5c45]">
-                      <span className="text-[10px] text-[#f8f5ec]/70 uppercase font-black block">Gemini LLM</span>
+                      <span className="text-[10px] text-[#f8f5ec]/70 uppercase font-black block">Groq Llama 3.3 70B</span>
                       <span className="text-sm font-bold text-[#ffd000]">
                         {queryResponse.latencies.llm_generation} ms
                       </span>
@@ -550,7 +574,7 @@ function MainApp() {
                   </h3>
                   <div className="flex items-center gap-2 text-xs font-mono">
                     <span className="px-2.5 py-1 rounded bg-[#ff007a] text-white font-bold border border-[#022218]">
-                      0 Gemini Calls
+                      0 GROQ Calls
                     </span>
                     <span className="px-2.5 py-1 rounded bg-[#ffd000] text-[#022218] font-bold border border-[#022218]">
                       FAISS + BM25 + RRF
@@ -731,11 +755,10 @@ function MainApp() {
                       <div className="flex items-center gap-3">
                         <span className="text-[#ffd000] font-bold">{sq.total_ms} ms</span>
                         <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-black uppercase ${
-                            sq.status === 'PASSED'
+                          className={`px-2 py-0.5 rounded text-[10px] font-black uppercase ${sq.status === 'PASSED'
                               ? 'bg-[#ffd000] text-[#022218] border border-[#022218]'
                               : 'bg-[#ff007a] text-white border border-[#022218]'
-                          }`}
+                            }`}
                         >
                           {sq.status}
                         </span>
@@ -785,11 +808,10 @@ function MainApp() {
                   <button
                     key={strat}
                     onClick={() => setDatasetFilter(strat)}
-                    className={`px-3 py-1.5 rounded text-xs font-mono font-black uppercase transition-all ${
-                      datasetFilter === strat
+                    className={`px-3 py-1.5 rounded text-xs font-mono font-black uppercase transition-all ${datasetFilter === strat
                         ? 'bg-[#ffd000] text-[#022218] border-2 border-[#022218] shadow-[2px_2px_0px_#ff007a]'
                         : 'bg-[#022218] text-[#f8f5ec]/80 border border-[#0d5c45] hover:border-[#ffd000]'
-                    }`}
+                      }`}
                   >
                     {strat}
                   </button>

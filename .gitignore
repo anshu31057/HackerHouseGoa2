@@ -1,8 +1,154 @@
-node_modules/
-build/
-dist/
-coverage/
-.DS_Store
-*.log
-.env*
+# ==========================================
+# RAG IN GOA 2026 - PROJECT GITIGNORE
+# ==========================================
+
+# -------------------------
+# Environment & Secrets
+# -------------------------
+.env
+.env.*
 !.env.example
+
+# -------------------------
+# Node / npm / Bun
+# -------------------------
+node_modules/
+.npm/
+.pnpm-store/
+.yarn/
+.yarn-cache/
+.yarn-integrity
+
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+bun-debug.log*
+
+# -------------------------
+# Build / Distribution
+# -------------------------
+dist/
+build/
+.vite/
+.cache/
+.tmp/
+temp/
+
+# -------------------------
+# TypeScript
+# -------------------------
+*.tsbuildinfo
+
+# -------------------------
+# Python
+# -------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+
+.python-version
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+.venv/
+venv/
+env/
+ENV/
+
+# -------------------------
+# Python generated files
+# -------------------------
+*.egg-info/
+.eggs/
+*.egg
+pip-wheel-metadata/
+
+# -------------------------
+# IDE / Editors
+# -------------------------
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+.idea/
+*.iml
+
+# -------------------------
+# OS files
+# -------------------------
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# -------------------------
+# Temporary / Editor files
+# -------------------------
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+tempCodeRunnerFile.py
+
+# -------------------------
+# Logs
+# -------------------------
+*.log
+logs/
+
+# -------------------------
+# Coverage / Testing
+# -------------------------
+coverage/
+.nyc_output/
+htmlcov/
+.pytest_cache/
+
+# -------------------------
+# Python bytecode caches
+# -------------------------
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+
+# -------------------------
+# Local model caches
+# -------------------------
+model_cache/
+
+# -------------------------
+# Local benchmark output
+# Keep source code, not generated results
+# -------------------------
+data/benchmark_results.json
+
+# -------------------------
+# Backup / temporary datasets
+# -------------------------
+data/*_backup.*
+data/*backup*
+data/*_old.*
+data/*_tmp.*
+
+# -------------------------
+# Local FAISS temporary files
+# -------------------------
+*.faiss.tmp
+*.index.tmp
+
+# -------------------------
+# Runtime files
+# -------------------------
+*.pid
+*.seed
+
+# -------------------------
+# Render / deployment
+# -------------------------
+.render/
+
+# -------------------------
+# Misc
+# -------------------------
+.DS_Store

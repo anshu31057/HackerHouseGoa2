@@ -82,7 +82,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, health 
 
           <div className="flex items-center gap-1.5 px-3 py-1 rounded bg-[#ff007a]/10 border border-[#ff007a]/40 text-[#ff007a] font-mono text-[11px]">
             <ShieldCheck className="w-3.5 h-3.5 text-[#ff007a]" />
-            <span>Gemini + Sarvam</span>
+            <span>Groq + Sarvam</span>
           </div>
         </div>
       </div>

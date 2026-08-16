@@ -1,70 +1,416 @@
-#!/usr/bin/env python3
-"""
-Offline Ingestion Pipeline for MSMARCO-XI dataset.
-Applies multiple chunking strategies and generates persisted indexes.
-"""
-import os
-import sys
 import json
+import os
+import re
 
-# Ensure parent directory is in sys.path
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+INPUT_FILE = "data/msmarco_xi_50_50.jsonl"
+OUTPUT_FILE = "data/chunks_all.json"
 
-from backend.rag.chunking.fixed import FixedChunker
-from backend.rag.chunking.sentence import SentenceChunker
-from backend.rag.chunking.semantic import SemanticChunker
-from backend.rag.chunking.metadata import MetadataAwareChunker
+TARGET_CHUNKS = 10000
 
-def run_ingestion():
-    root_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-    data_dir = os.path.join(root_dir, "data")
-    indexes_dir = os.path.join(root_dir, "indexes")
-    
-    os.makedirs(data_dir, exist_ok=True)
-    os.makedirs(indexes_dir, exist_ok=True)
 
-    input_file = os.path.join(data_dir, "msmarco_xi_dataset.json")
-    if not os.path.exists(input_file):
-        input_file = os.path.join(data_dir, "msmarco_xi_sample.json")
-    with open(input_file, "r", encoding="utf-8") as f:
-        documents = json.load(f)
+# =========================================================
+# BASIC HELPERS
+# =========================================================
 
-    print(f"Loaded {len(documents)} source documents from MSMARCO-XI dataset.")
+def clean(text):
+    return " ".join(
+        str(text or "").split()
+    ).strip()
 
-    chunkers = {
-        "fixed": FixedChunker(chunk_size=40, chunk_overlap=10),
-        "sentence": SentenceChunker(max_sentences_per_chunk=2),
-        "semantic": SemanticChunker(similarity_threshold=0.25),
-        "metadata": MetadataAwareChunker()
+
+def words(text):
+    return clean(text).split()
+
+
+# =========================================================
+# 1. FIXED CHUNKING
+# =========================================================
+
+def fixed_chunks(
+    text,
+    size=80,
+    overlap=20
+):
+    tokens = words(text)
+
+    if not tokens:
+        return []
+
+    result = []
+
+    step = size - overlap
+
+    for start in range(
+        0,
+        len(tokens),
+        step
+    ):
+        chunk = tokens[
+            start:start + size
+        ]
+
+        if not chunk:
+            break
+
+        result.append(
+            " ".join(chunk)
+        )
+
+        if start + size >= len(tokens):
+            break
+
+    return result
+
+
+# =========================================================
+# 2. SENTENCE CHUNKING
+# =========================================================
+
+def sentence_chunks(text):
+    text = clean(text)
+
+    if not text:
+        return []
+
+    sentences = re.split(
+        r"(?<=[.!?।])\s+",
+        text
+    )
+
+    return [
+        s.strip()
+        for s in sentences
+        if s.strip()
+    ]
+
+
+# =========================================================
+# 3. SEMANTIC-STYLE CHUNKING
+# =========================================================
+
+def semantic_chunks(
+    text,
+    max_words=100
+):
+    sentences = sentence_chunks(text)
+
+    if not sentences:
+        return []
+
+    result = []
+
+    current = []
+    current_words = 0
+
+    for sentence in sentences:
+
+        count = len(
+            words(sentence)
+        )
+
+        if (
+            current
+            and
+            current_words + count > max_words
+        ):
+            result.append(
+                " ".join(current)
+            )
+
+            current = []
+            current_words = 0
+
+        current.append(sentence)
+        current_words += count
+
+    if current:
+        result.append(
+            " ".join(current)
+        )
+
+    return result
+
+
+# =========================================================
+# 4. METADATA-AWARE CHUNKING
+# =========================================================
+
+def metadata_chunks(record):
+
+    passage = clean(
+        record.get("passage")
+    )
+
+    if not passage:
+        return []
+
+    language = record.get(
+        "language",
+        "unknown"
+    )
+
+    query_id = record.get(
+        "query_id",
+        "unknown"
+    )
+
+    query = clean(
+        record.get("query")
+    )
+
+    # Keep useful retrieval metadata inside the chunk.
+    text = (
+        f"[language={language}] "
+        f"[query_id={query_id}] "
+        f"[query={query}] "
+        f"{passage}"
+    )
+
+    return [text]
+
+
+# =========================================================
+# CHUNK OBJECT
+# =========================================================
+
+def make_chunk(
+    record,
+    text,
+    strategy,
+    index
+):
+
+    language = record.get(
+        "language",
+        "unknown"
+    )
+
+    return {
+        "chunk_id": (
+            f"{record['id']}_"
+            f"{strategy}_"
+            f"{index}"
+        ),
+
+        "doc_id": str(
+            record.get(
+                "query_id",
+                record["id"]
+            )
+        ),
+
+        "text": clean(text),
+
+        "strategy": strategy,
+
+        "metadata": {
+            "source_doc":
+                "ai4bharat/MSMARCO-XI",
+
+            "title":
+                f"MSMARCO-XI "
+                f"{language.upper()} "
+                f"query "
+                f"{record.get('query_id', '')}",
+
+            "language":
+                language,
+
+            "query_id":
+                record.get("query_id"),
+
+            "query":
+                clean(
+                    record.get("query")
+                ),
+
+            "is_selected":
+                record.get(
+                    "is_selected",
+                    0
+                ),
+        },
     }
 
-    all_chunks = []
-    chunk_counts = {}
 
-    for strat_name, chunker in chunkers.items():
-        strat_chunks = []
-        for doc in documents:
-            chunks = chunker.chunk(doc)
-            strat_chunks.extend(chunks)
-        
-        chunk_counts[strat_name] = len(strat_chunks)
-        all_chunks.extend(strat_chunks)
+# =========================================================
+# MAIN INGESTION
+# =========================================================
 
-        # Save strategy-specific chunk store
-        strat_out = os.path.join(indexes_dir, f"chunks_{strat_name}.json")
-        with open(strat_out, "w", encoding="utf-8") as f:
-            json.dump(strat_chunks, f, indent=2)
+def ingest():
 
-    # Save combined chunk index
-    combined_out = os.path.join(indexes_dir, "chunks_all.json")
-    with open(combined_out, "w", encoding="utf-8") as f:
-        json.dump(all_chunks, f, indent=2)
+    if not os.path.exists(INPUT_FILE):
+        raise FileNotFoundError(
+            f"Missing: {INPUT_FILE}"
+        )
 
-    print("\n[Ingestion Complete]")
-    for strat, count in chunk_counts.items():
-        print(f" - Strategy '{strat}': {count} chunks generated")
-    print(f"Total chunks indexed and persisted: {len(all_chunks)}")
-    print(f"Saved index artifact: {combined_out}")
+    print("=" * 70)
+    print("MSMARCO-XI 50/50 REAL INGESTION")
+    print("=" * 70)
+
+    chunks = []
+
+    counts = {
+        "fixed": 0,
+        "sentence": 0,
+        "semantic": 0,
+        "metadata": 0,
+    }
+
+    language_counts = {
+        "en": 0,
+        "hi": 0,
+    }
+
+    with open(
+        INPUT_FILE,
+        "r",
+        encoding="utf-8"
+    ) as f:
+
+        for line_number, line in enumerate(
+            f,
+            start=1
+        ):
+
+            if not line.strip():
+                continue
+
+            record = json.loads(line)
+
+            language = record.get(
+                "language",
+                "unknown"
+            )
+
+            if language in language_counts:
+                language_counts[
+                    language
+                ] += 1
+
+            passage = clean(
+                record.get("passage")
+            )
+
+            if not passage:
+                continue
+
+            strategies = {
+                "fixed":
+                    fixed_chunks(passage),
+
+                "sentence":
+                    sentence_chunks(passage),
+
+                "semantic":
+                    semantic_chunks(passage),
+
+                "metadata":
+                    metadata_chunks(record),
+            }
+
+            for strategy, pieces in strategies.items():
+
+                for index, piece in enumerate(
+                    pieces
+                ):
+
+                    piece = clean(piece)
+
+                    if not piece:
+                        continue
+
+                    chunk = make_chunk(
+                        record,
+                        piece,
+                        strategy,
+                        index
+                    )
+
+                    chunks.append(chunk)
+
+                    counts[
+                        strategy
+                    ] += 1
+
+            if line_number % 250 == 0:
+
+                print(
+                    f"Records: {line_number:,} | "
+                    f"Chunks: {len(chunks):,}"
+                )
+
+    # =====================================================
+    # SAVE
+    # =====================================================
+
+    with open(
+        OUTPUT_FILE,
+        "w",
+        encoding="utf-8"
+    ) as f:
+
+        json.dump(
+            chunks,
+            f,
+            ensure_ascii=False
+        )
+
+    print()
+    print("=" * 70)
+    print("INGESTION COMPLETE")
+    print("=" * 70)
+
+    print(
+        f"English records : "
+        f"{language_counts['en']:,}"
+    )
+
+    print(
+        f"Hindi records   : "
+        f"{language_counts['hi']:,}"
+    )
+
+    print()
+
+    for strategy, count in counts.items():
+
+        print(
+            f"{strategy.capitalize():<12}: "
+            f"{count:,}"
+        )
+
+    print()
+
+    print(
+        f"TOTAL CHUNKS    : "
+        f"{len(chunks):,}"
+    )
+
+    print(
+        f"TARGET          : "
+        f"{TARGET_CHUNKS:,}"
+    )
+
+    if len(chunks) >= TARGET_CHUNKS:
+
+        print(
+            "STATUS          : ✅ TARGET REACHED"
+        )
+
+    else:
+
+        print(
+            "STATUS          : ⚠️ BELOW TARGET"
+        )
+
+    print()
+    print(
+        f"Output: {OUTPUT_FILE}"
+    )
+
+    print("=" * 70)
+
 
 if __name__ == "__main__":
-    run_ingestion()
+    ingest()

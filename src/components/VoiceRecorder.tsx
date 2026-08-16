@@ -106,7 +106,7 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({ onQuerySubmit, isL
       <div className="flex flex-col items-center text-center max-w-3xl mx-auto">
         <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#ffd000] text-[#022218] font-mono text-xs font-black uppercase tracking-wider mb-4 border-2 border-[#022218] shadow-[2px_2px_0px_#ff007a]">
           <Radio className="w-3.5 h-3.5 text-[#ff007a]" />
-          <span>Sarvam STT • Gemini 3.6 Flash • FAISS + BM25 Hybrid</span>
+          <span>Sarvam STT • Groq Llama 3.3 70B • FAISS + BM25 Hybrid</span>
         </div>
 
         <h2 className="text-3xl sm:text-4xl font-black font-serif-editorial tracking-tight text-[#ffd000] mb-3">

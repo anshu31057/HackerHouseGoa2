@@ -26,7 +26,7 @@ app.add_middleware(
 
 # Initialize dataset and orchestrator
 root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-index_file = os.path.join(root_dir, "indexes", "chunks_all.json")
+index_file = os.path.join(root_dir, "data", "chunks_all.json")
 
 chunks = []
 if os.path.exists(index_file):
